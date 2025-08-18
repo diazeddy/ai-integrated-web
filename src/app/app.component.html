@@ -1,0 +1,141 @@
+<div class="container">
+  <!-- Header -->
+  <div class="header card">
+    <div class="header-content">
+      <h1><i class="fas fa-robot"></i> {{ title }}</h1>
+      <p class="subtitle">
+        <span *ngIf="!isApiConfigured" class="warning">
+          <i class="fas fa-exclamation-triangle"></i>
+          Demo Mode - Configure API keys for real AI responses
+        </span>
+        <span *ngIf="isApiConfigured" class="success">
+          <i class="fas fa-check-circle"></i>
+          Connected to AI Service
+        </span>
+      </p>
+    </div>
+    <button 
+      class="btn btn-secondary clear-btn" 
+      (click)="clearChat()"
+      [disabled]="chatHistory.length === 0"
+      title="Clear chat history">
+      <i class="fas fa-trash"></i>
+      Clear
+    </button>
+  </div>
+
+  <!-- Chat Container -->
+  <div class="chat-container card" #chatContainer>
+    <div class="chat-messages">
+      <!-- Welcome Message -->
+      <div *ngIf="chatHistory.length === 0" class="welcome-message">
+        <div class="welcome-icon">
+          <i class="fas fa-comments"></i>
+        </div>
+        <h3>Welcome to AI Chat Assistant!</h3>
+        <p>Start a conversation by typing your message below.</p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <i class="fas fa-bolt"></i>
+            <span>Real-time AI responses</span>
+          </div>
+          <div class="feature-item">
+            <i class="fas fa-history"></i>
+            <span>Chat history persistence</span>
+          </div>
+          <div class="feature-item">
+            <i class="fas fa-mobile-alt"></i>
+            <span>Responsive design</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Messages -->
+      <div 
+        *ngFor="let message of chatHistory" 
+        class="message-wrapper"
+        [ngClass]="'message-' + message.type">
+        <div class="message">
+          <div class="message-header">
+            <div class="message-sender">
+              <i [class]="message.type === 'user' ? 'fas fa-user' : 'fas fa-robot'"></i>
+              <span>{{ message.type === 'user' ? 'You' : 'AI Assistant' }}</span>
+            </div>
+            <div class="message-time">
+              {{ formatTime(message.timestamp) }}
+            </div>
+          </div>
+          <div class="message-content">
+            {{ message.content }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Message -->
+      <div *ngIf="isLoading" class="message-wrapper message-assistant">
+        <div class="message">
+          <div class="message-header">
+            <div class="message-sender">
+              <i class="fas fa-robot"></i>
+              <span>AI Assistant</span>
+            </div>
+          </div>
+          <div class="message-content loading-message">
+            <div class="loading-dots">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <span class="loading-text">Thinking...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="error-message card">
+    <i class="fas fa-exclamation-circle"></i>
+    <span>{{ errorMessage }}</span>
+    <button class="btn-close" (click)="errorMessage = ''">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area card">
+    <form (ngSubmit)="onSubmit()" class="input-form">
+      <div class="input-group">
+        <textarea
+          [(ngModel)]="currentPrompt"
+          name="prompt"
+          class="form-control message-input"
+          placeholder="Type your message here... (Press Enter to send, Shift+Enter for new line)"
+          (keypress)="onKeyPress($event)"
+          [disabled]="isLoading"
+          rows="1"
+          maxlength="2000">
+        </textarea>
+        <button 
+          type="submit" 
+          class="btn btn-primary send-btn"
+          [disabled]="!currentPrompt.trim() || isLoading"
+          title="Send message">
+          <i *ngIf="!isLoading" class="fas fa-paper-plane"></i>
+          <div *ngIf="isLoading" class="loading-dots small">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <span class="btn-text">{{ isLoading ? 'Sending...' : 'Send' }}</span>
+        </button>
+      </div>
+      <div class="input-footer">
+        <small class="text-muted">
+          <i class="fas fa-info-circle"></i>
+          {{ currentPrompt.length }}/2000 characters
+        </small>
+      </div>
+    </form>
+  </div>
+</div>
