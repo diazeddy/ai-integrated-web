@@ -2,22 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, throwError, Observer } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ApiResponse } from '../models/chat.model';
-
-// Try to import API config, fallback to empty config if not found
-let API_CONFIG: any = {
-  openaiApiKey: '',
-  huggingfaceApiKey: '',
-  useOpenAI: true,
-  openaiModel: 'gpt-3.5-turbo',
-  huggingfaceModel: 'microsoft/DialoGPT-medium'
-};
-
-try {
-  // This import will only work if the user has created the api-config.ts file
-  API_CONFIG = require('../config/api-config').API_CONFIG;
-} catch (error) {
-  console.warn('API config not found. Using mock responses. Please copy api-config.example.ts to api-config.ts and add your API keys.');
-}
+import { API_CONFIG } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
@@ -25,19 +10,20 @@ try {
 export class AiService {
   private readonly OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
   private readonly HUGGINGFACE_API_URL = 'https://api-inference.huggingface.co/models/microsoft/DialoGPT-medium';
-  
-  // API keys loaded from config file (gitignored for security)
-  private readonly OPENAI_API_KEY = API_CONFIG.openaiApiKey;
-  private readonly HUGGINGFACE_API_KEY = API_CONFIG.huggingfaceApiKey;
 
-  private useOpenAI = API_CONFIG.useOpenAI;
-
-  constructor() {}
+  constructor() {
+    // Log configuration status
+    if (API_CONFIG.openaiApiKey || API_CONFIG.huggingfaceApiKey) {
+      console.log('✅ API configuration loaded successfully');
+    } else {
+      console.warn('ℹ️ No API keys configured. Using mock responses. Please add your API keys to src/app/config/api-config.ts');
+    }
+  }
 
   sendMessage(prompt: string): Observable<ApiResponse> {
-    if (this.useOpenAI && this.OPENAI_API_KEY) {
+    if (API_CONFIG.useOpenAI && API_CONFIG.openaiApiKey) {
       return this.sendToOpenAI(prompt);
-    } else if (!this.useOpenAI && this.HUGGINGFACE_API_KEY) {
+    } else if (!API_CONFIG.useOpenAI && API_CONFIG.huggingfaceApiKey) {
       return this.sendToHuggingFace(prompt);
     } else {
       // Fallback to mock response if no API keys are provided
@@ -48,7 +34,7 @@ export class AiService {
   private sendToOpenAI(prompt: string): Observable<ApiResponse> {
     const headers = {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${this.OPENAI_API_KEY}`
+      'Authorization': `Bearer ${API_CONFIG.openaiApiKey}`
     };
 
     const body = {
@@ -99,7 +85,7 @@ export class AiService {
   private sendToHuggingFace(prompt: string): Observable<ApiResponse> {
     const headers = {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${this.HUGGINGFACE_API_KEY}`
+      'Authorization': `Bearer ${API_CONFIG.huggingfaceApiKey}`
     };
 
     const body = {
@@ -166,11 +152,11 @@ export class AiService {
   }
 
   setApiProvider(useOpenAI: boolean): void {
-    this.useOpenAI = useOpenAI;
+    API_CONFIG.useOpenAI = useOpenAI;
   }
 
   isConfigured(): boolean {
-    return (this.useOpenAI && !!this.OPENAI_API_KEY) || 
-           (!this.useOpenAI && !!this.HUGGINGFACE_API_KEY);
+    return (API_CONFIG.useOpenAI && !!API_CONFIG.openaiApiKey) || 
+           (!API_CONFIG.useOpenAI && !!API_CONFIG.huggingfaceApiKey);
   }
 }
